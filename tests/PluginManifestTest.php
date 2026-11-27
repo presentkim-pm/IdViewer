@@ -18,6 +18,13 @@ final class PluginManifestTest extends TestCase{
         self::assertSame("IdViewer", $description->getName());
         self::assertSame("kim\\present\\idviewer\\IdViewer", $description->getMain());
         self::assertSame("idv.cmd", $description->getCommands()["idv"]->getPermission());
-        self::assertArrayHasKey("idv.cmd", $description->getPermissions());
+        // getPermissions() groups the permissions by their default value
+        $names = [];
+        foreach($description->getPermissions() as $permissions){
+            foreach($permissions as $permission){
+                $names[] = $permission->getName();
+            }
+        }
+        self::assertContains("idv.cmd", $names);
     }
 }
