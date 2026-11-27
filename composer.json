@@ -1,0 +1,29 @@
+{
+  "name": "presentkim/idviewer",
+  "description": "Utility that makes it easy to check the string identifiers of items and blocks on axolotl-pm/PocketMine-MP",
+  "type": "project",
+  "license": "LGPL-3.0-or-later",
+  "require": {
+    "php": "^8.4"
+  },
+  "require-dev": {
+    "axolotl-pm/pocketmine-mp": "^5.51",
+    "phpunit/phpunit": "^12.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "kim\\present\\idviewer\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "kim\\present\\idviewer\\tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test": "phpunit"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}

@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace kim\present\idviewer\tests;
+
+use PHPUnit\Framework\TestCase;
+use pocketmine\plugin\PluginDescription;
+
+final class PluginManifestTest extends TestCase{
+
+    public function testManifestParsesOnTheServer() : void{
+        if(!function_exists('yaml_parse')){
+            self::markTestSkipped('ext-yaml is required to parse plugin.yml');
+        }
+        $description = new PluginDescription(file_get_contents(dirname(__DIR__) . '/plugin.yml'));
+
+        self::assertSame("IdViewer", $description->getName());
+        self::assertSame("kim\\present\\idviewer\\IdViewer", $description->getMain());
+        self::assertSame("idv.cmd", $description->getCommands()["idv"]->getPermission());
+        self::assertArrayHasKey("idv.cmd", $description->getPermissions());
+    }
+}

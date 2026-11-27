@@ -31,18 +31,25 @@ declare(strict_types=1);
 
 namespace kim\present\idviewer;
 
+use pocketmine\block\Block;
 use pocketmine\command\Command;
 use pocketmine\command\CommandSender;
+use pocketmine\data\bedrock\block\BlockStateSerializeException;
+use pocketmine\data\bedrock\item\ItemTypeSerializeException;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerInteractEvent;
 use pocketmine\event\player\PlayerItemHeldEvent;
+use pocketmine\item\Item;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\SingletonTrait;
 use pocketmine\utils\TextFormat;
+use pocketmine\world\format\io\GlobalBlockStateHandlers;
+use pocketmine\world\format\io\GlobalItemDataHandlers;
 
-use function file_exists;
+use function is_dir;
 use function mkdir;
+use function strtolower;
 
 final class IdViewer extends PluginBase implements Listener{
     use SingletonTrait;
@@ -56,11 +63,7 @@ final class IdViewer extends PluginBase implements Listener{
     }
 
     protected function onDisable() : void{
-        $dataFolder = $this->getDataFolder();
-        if(!file_exists($dataFolder)){
-            mkdir($dataFolder);
-        }
-        $this->getConfig()->save();
+        $this->saveViewers();
     }
 
     /**
@@ -69,12 +72,12 @@ final class IdViewer extends PluginBase implements Listener{
      */
     public function onPlayerInteract(PlayerInteractEvent $event) : void{
         $player = $event->getPlayer();
-        if(!$this->isViewer($player))
+        if(!$this->isViewer($player)){
             return;
+        }
 
         $block = $event->getBlock();
-        $item = $block->asItem();
-        $player->sendPopup(TextFormat::AQUA . "{$block->getName()} ({$block->getId()}:{$block->getMeta()}) / asItem({$item->getId()}:{$item->getMeta()})");
+        $player->sendPopup(TextFormat::AQUA . "{$block->getName()} / " . $this->describeBlock($block) . " / asItem(" . $this->describeItem($block->asItem()) . ")");
     }
 
     /**
@@ -83,11 +86,12 @@ final class IdViewer extends PluginBase implements Listener{
      */
     public function onPlayerItemHeld(PlayerItemHeldEvent $event) : void{
         $player = $event->getPlayer();
-        if(!$this->isViewer($player))
+        if(!$this->isViewer($player)){
             return;
+        }
 
         $item = $event->getItem();
-        $player->sendPopup(TextFormat::AQUA . "{$item->getName()} ({$item->getId()}:{$item->getMeta()})");
+        $player->sendPopup(TextFormat::AQUA . "{$item->getName()} / " . $this->describeItem($item));
     }
 
     /** @param string[] $args */
@@ -107,15 +111,54 @@ final class IdViewer extends PluginBase implements Listener{
         return true;
     }
 
+    /** The block's string id with its block states, ex) minecraft:oak_log[pillar_axis=y] */
+    private function describeBlock(Block $block) : string{
+        try{
+            return IdFormatter::blockState(GlobalBlockStateHandlers::getSerializer()->serialize($block->getStateId()));
+        }catch(BlockStateSerializeException){
+            return "(no string id)";
+        }
+    }
+
+    /** The item's string id with its block states or meta, ex) minecraft:oak_log[pillar_axis=y] or minecraft:dye:5 */
+    private function describeItem(Item $item) : string{
+        if($item->isNull()){
+            return "minecraft:air";
+        }
+        try{
+            return IdFormatter::item(GlobalItemDataHandlers::getSerializer()->serializeType($item));
+        }catch(ItemTypeSerializeException){
+            return "(no string id)";
+        }
+    }
+
     public function isViewer(Player $player) : bool{
-        return (bool) $this->getConfig()->get($player->getXuid(), false);
+        return (bool) $this->getConfig()->get(self::keyOf($player->getXuid(), $player->getName()), false);
     }
 
     public function addViewer(Player $player) : void{
-        $this->getConfig()->set($player->getXuid(), true);
+        $this->getConfig()->set(self::keyOf($player->getXuid(), $player->getName()), true);
+        $this->saveViewers();
     }
 
     public function removeViewer(Player $player) : void{
-        $this->getConfig()->remove($player->getXuid());
+        $this->getConfig()->remove(self::keyOf($player->getXuid(), $player->getName()));
+        $this->saveViewers();
+    }
+
+    /**
+     * The key that identifies a player in the config: the XUID, or the lowercased name for players without one
+     * (the XUID is empty when the server runs with xbox-auth disabled).
+     */
+    public static function keyOf(string $xuid, string $name) : string{
+        return $xuid !== "" ? $xuid : strtolower($name);
+    }
+
+    private function saveViewers() : void{
+        $dataFolder = $this->getDataFolder();
+        if(!is_dir($dataFolder)){
+            @mkdir($dataFolder, 0777, true);
+        }
+        $this->getConfig()->save();
     }
 }

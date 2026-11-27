@@ -1,11 +1,11 @@
 ---
 name: IdViewer
 main: kim\present\idviewer\IdViewer
-version: 1.0.0
-build_number: 0
-api: [ 4.0.0 ]
+src-namespace-prefix: kim\present\idviewer
+version: 2.0.0
+api: [ 5.51.0 ]
 author: PresentKim
-description: Utility that makes it easy to check the IDs of items and blocks
+description: Utility that makes it easy to check the string identifiers of items and blocks
 
 commands:
   idv:
