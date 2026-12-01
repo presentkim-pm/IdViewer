@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.1.0 (2026-12-01)
+
+### ✨ Features
+- `/idv [on|off]`: the client autocompletes the command, and `on` / `off` sets the state directly
+  (without an argument it still toggles).
+- `/idv copy` sends the string id of the held item and of the block you are looking at to the chat as plain text,
+  one line each, so that you can copy them.
+- Messages are translated per player (English and Korean, `resources/locale`), including the description of the
+  command in the command list and the messages of the command library.
+- Toggling shows the new state on the action bar and plays a toggle sound to that player, instead of a chat message.
+
+### 🔄 Changes
+- Requires [presentkim/libcommand](https://github.com/presentkim-pm/libcommand) `^3.1`,
+  [presentkim/libmultilingual](https://github.com/presentkim-pm/libmultilingual) `^2.1` and
+  [presentkim/play-sound-utils](https://github.com/presentkim-pm/play-sound-utils) `^4.1` (bundled and shaded into the phar).
+- The command is registered by libcommand instead of `plugin.yml`; its permission stays `idv.cmd`.
+
 ## 2.0.1 (2026-12-01)
 
 ### 🐛 Fixes
