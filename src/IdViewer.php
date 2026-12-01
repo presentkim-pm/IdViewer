@@ -39,6 +39,7 @@ use pocketmine\data\bedrock\item\ItemTypeSerializeException;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerInteractEvent;
 use pocketmine\event\player\PlayerItemHeldEvent;
+use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\item\Item;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
@@ -53,6 +54,19 @@ use function strtolower;
 
 final class IdViewer extends PluginBase implements Listener{
     use SingletonTrait;
+
+    /**
+     * How long (in ticks) a repeated right click on the same block is ignored.
+     * The client keeps sending interactions while the use button is held, so this stops the popup from flickering.
+     */
+    private const int REPEAT_INTERVAL = 10;
+
+    /**
+     * The last block each player right clicked, to show the popup only once per click
+     *
+     * @var array<int, array{string, int}> spl_object_id => [block key, server tick]
+     */
+    private array $lastInteractions = [];
 
     protected function onLoad() : void{
         self::$instance = $this;
@@ -76,7 +90,15 @@ final class IdViewer extends PluginBase implements Listener{
             return;
         }
 
+        if($event->getAction() !== PlayerInteractEvent::RIGHT_CLICK_BLOCK){
+            return;
+        }
+
         $block = $event->getBlock();
+        if(!$this->markInteraction($player, $block)){
+            return;
+        }
+
         $player->sendPopup(TextFormat::AQUA . "{$block->getName()} / " . $this->describeBlock($block) . " / asItem(" . $this->describeItem($block->asItem()) . ")");
     }
 
@@ -92,6 +114,26 @@ final class IdViewer extends PluginBase implements Listener{
 
         $item = $event->getItem();
         $player->sendPopup(TextFormat::AQUA . "{$item->getName()} / " . $this->describeItem($item));
+    }
+
+    /** @priority MONITOR */
+    public function onPlayerQuit(PlayerQuitEvent $event) : void{
+        unset($this->lastInteractions[spl_object_id($event->getPlayer())]);
+    }
+
+    /**
+     * Records the right click and returns whether the popup should be shown,
+     * which is false while the same block keeps being clicked within {@see self::REPEAT_INTERVAL} ticks
+     */
+    private function markInteraction(Player $player, Block $block) : bool{
+        $id = spl_object_id($player);
+        $pos = $block->getPosition();
+        $key = "{$pos->getWorld()->getId()}:{$pos->getFloorX()}:{$pos->getFloorY()}:{$pos->getFloorZ()}:{$block->getStateId()}";
+        $tick = $this->getServer()->getTick();
+
+        $last = $this->lastInteractions[$id] ?? null;
+        $this->lastInteractions[$id] = [$key, $tick];
+        return $last === null || $last[0] !== $key || $tick - $last[1] > self::REPEAT_INTERVAL;
     }
 
     /** @param string[] $args */
@@ -144,6 +186,7 @@ final class IdViewer extends PluginBase implements Listener{
     public function removeViewer(Player $player) : void{
         $this->getConfig()->remove(self::keyOf($player->getXuid(), $player->getName()));
         $this->saveViewers();
+        unset($this->lastInteractions[spl_object_id($player)]);
     }
 
     /**
