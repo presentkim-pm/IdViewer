@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 (2026-12-01)
+
+### 🐛 Fixes
+- The block popup was shown on left clicks too, and kept being sent while the use button was held. It is now shown
+  only on a right click, once per block: clicking the same block again within half a second is ignored.
+
 ## 2.0.0 (2026-11-27)
 
 The Poggit plugin version for PocketMine-MP API 4 is kept on the
