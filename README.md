@@ -26,7 +26,7 @@
 ### Overview
 
 - **What it does**
-  - After enabling it with `/idv`, tapping a block shows a popup with the block's name, its string id with block
+  - After enabling it with `/idv` (or `/idv on`), tapping a block shows a popup with the block's name, its string id with block
     states and the string id of its item. Holding an item shows its name and string id.
   - Example: `Oak Log / minecraft:oak_log[pillar_axis=y] / asItem(minecraft:oak_log[pillar_axis=y])`
 - **Why it exists**
@@ -38,9 +38,18 @@
 
 ### Commands & Permissions
 
-| Command | Description         | Permission |
-|---------|---------------------|------------|
-| `/idv`  | Toggle the ID view  | `idv.cmd` (default: op) |
+| Command            | Description                                                                        | Permission |
+|--------------------|------------------------------------------------------------------------------------|------------|
+| `/idv [on\|off]`   | Turn the ID view on or off; toggles when `on` / `off` is omitted (in-game only)     | `idv.cmd` (default: op) |
+| `/idv copy`        | Send the string id of the held item and of the block you are looking at to the chat as plain text you can copy | `idv.cmd.copy` (default: op) |
+
+The command is autocompleted in the Bedrock client. Toggling shows the new state on the action bar and plays a click
+sound to you.
+
+### Languages
+
+Messages and the command description are shown in each player's own language: English (`eng`) and Korean (`kor`).
+Other languages fall back to English. Add a language by adding `resources/locale/<code>.ini`.
 
 ---
 
