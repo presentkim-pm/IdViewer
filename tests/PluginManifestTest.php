@@ -17,7 +17,8 @@ final class PluginManifestTest extends TestCase{
 
         self::assertSame("IdViewer", $description->getName());
         self::assertSame("kim\\present\\idviewer\\IdViewer", $description->getMain());
-        self::assertSame("idv.cmd", $description->getCommands()["idv"]->getPermission());
+        // the command is registered by libcommand, not by plugin.yml
+        self::assertSame([], $description->getCommands());
         // getPermissions() groups the permissions by their default value
         $names = [];
         foreach($description->getPermissions() as $permissions){

@@ -7,11 +7,6 @@ api: [ 5.51.0 ]
 author: PresentKim
 description: Utility that makes it easy to check the string identifiers of items and blocks
 
-commands:
-  idv:
-    description: Toggle the ID view
-    permission: idv.cmd
-
 permissions:
   idv.cmd:
     description: /idv command
