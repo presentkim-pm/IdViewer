@@ -41,10 +41,13 @@ use kim\present\lib\command\overload\Overload;
 use kim\present\lib\command\parameter\defaults\EnumParameter;
 use kim\present\lib\command\translator\ClosureMessageTranslator;
 use kim\present\libmultilingual\traits\MultilingualPluginTrait;
+use kim\present\register\resourcepack\ResourcePackRegister;
 use kim\present\utils\playsound\FeedbackPreferences;
 use kim\present\utils\playsound\FeedbackSounds;
 use kim\present\utils\session\PlayerMap;
 use pocketmine\block\Block;
+use pocketmine\block\BlockTypeIds;
+use pocketmine\block\VanillaBlocks;
 use pocketmine\command\CommandSender;
 use pocketmine\data\bedrock\block\BlockStateSerializeException;
 use pocketmine\data\bedrock\item\ItemTypeSerializeException;
@@ -54,6 +57,8 @@ use pocketmine\event\player\PlayerItemHeldEvent;
 use pocketmine\item\Item;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
+use pocketmine\resourcepacks\ResourcePackException;
+use pocketmine\scheduler\ClosureTask;
 use pocketmine\utils\Config;
 use pocketmine\utils\SingletonTrait;
 use pocketmine\utils\TextFormat;
@@ -92,6 +97,28 @@ final class IdViewer extends PluginBase implements Listener{
     /** The players that use the viewer, by {@see self::keyOf()} */
     private Config $viewers;
 
+    /** Folder of the bundled resource pack in `resources/` */
+    public const string RESOURCE_PACK = "pack";
+
+    /** How often (in ticks) the panel checks what the viewers look at */
+    private const int PANEL_INTERVAL = 4;
+
+    /** The panel is sent again after this many ticks even if nothing changed, since a title does not stay forever */
+    private const int PANEL_REFRESH = 600;
+
+    /** How long (in ticks) the client keeps a title. It is longer than {@see self::PANEL_REFRESH} */
+    private const int PANEL_STAY = 1200;
+
+    /**
+     * What each viewer has been sent as the panel, so that it is sent only when it changes
+     *
+     * @var PlayerMap<array{string, int}> [panel text, server tick], emptied on quit
+     */
+    private PlayerMap $panelStates;
+
+    /** Whether the ids are shown in the panel of the resource pack, and not as popups */
+    private bool $panel = false;
+
     protected function onLoad() : void{
         self::$instance = $this;
     }
@@ -101,13 +128,118 @@ final class IdViewer extends PluginBase implements Listener{
         $this->viewers = new Config($this->getDataFolder() . self::VIEWERS_FILE, Config::YAML);
         $this->migrateViewers();
         $this->lastInteractions = new PlayerMap($this);
+        $this->panelStates = new PlayerMap($this);
+        if($this->getConfig()->get("display", "panel") === "panel"){
+            $this->panel = $this->registerPanel();
+        }
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
         $this->registerCommand();
         FeedbackPreferences::registerCommand($this);
+        if($this->panel){
+            $this->getScheduler()->scheduleRepeatingTask(new ClosureTask($this->updatePanels(...)), self::PANEL_INTERVAL);
+        }
     }
 
     protected function onDisable() : void{
         $this->saveViewers();
+        if($this->panel){
+            foreach($this->getServer()->getOnlinePlayers() as $player){
+                if($this->isViewer($player)){
+                    $player->removeTitles();
+                }
+            }
+        }
+    }
+
+    /**
+     * Sends the resource pack that draws the panel to every player, and requires it.
+     * Returns false (and the popups are used instead) if the pack could not be registered.
+     */
+    private function registerPanel() : bool{
+        try{
+            //Unregistered again when the plugin is disabled
+            ResourcePackRegister::bindFromResource($this, self::RESOURCE_PACK, required: true);
+            return true;
+        }catch(ResourcePackException | \InvalidArgumentException $e){
+            $this->getLogger()->error("Unable to register the resource pack, the ids are shown as popups: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /** Sends the panel to the viewers whose panel changed */
+    private function updatePanels() : void{
+        $tick = $this->getServer()->getTick();
+        foreach($this->getServer()->getOnlinePlayers() as $player){
+            if(!$this->isViewer($player)){
+                continue;
+            }
+
+            $rows = $this->collectRows($player);
+            if(count($rows) === 0){
+                $this->hidePanel($player);
+                continue;
+            }
+
+            $title = PanelPayload::title($rows);
+            $subtitle = PanelPayload::subtitle($rows);
+            $text = $title . "\n" . $subtitle;
+            $last = $this->panelStates->get($player);
+            if($last !== null && $last[0] === $text && $tick - $last[1] < self::PANEL_REFRESH){
+                continue;
+            }
+            $this->panelStates->set($player, [$text, $tick]);
+            //The subtitle goes first: the icons come with the title that they belong to
+            $player->sendTitle($title, $subtitle, 0, self::PANEL_STAY, 0);
+        }
+    }
+
+    /**
+     * The rows of the panel: the block the player looks at, then the item in the hand
+     *
+     * @return PanelRow[]
+     */
+    private function collectRows(Player $player) : array{
+        $rows = [];
+        $block = $this->getLookedBlock($player);
+        if($block !== null){
+            $item = $block->asItem();
+            $rows[] = new PanelRow(
+                $this->iconOf($player, $item),
+                $block->getName(),
+                $this->describeBlock($block, $player),
+                "asItem(" . $this->describeItem($item, $player) . ")"
+            );
+        }
+
+        $held = $player->getInventory()->getItemInHand();
+        if(!$held->isNull()){
+            $rows[] = new PanelRow($this->iconOf($player, $held), $held->getName(), $this->describeItem($held, $player));
+        }
+        return $rows;
+    }
+
+    /** The block that the player looks at, skipping air and liquids */
+    private function getLookedBlock(Player $player) : ?Block{
+        $transparent = [
+            BlockTypeIds::AIR => true,
+            VanillaBlocks::WATER()->getTypeId() => true,
+            VanillaBlocks::LAVA()->getTypeId() => true
+        ];
+        $block = $player->getTargetBlock(self::LOOK_DISTANCE, $transparent);
+        return $block === null || isset($transparent[$block->getTypeId()]) ? null : $block;
+    }
+
+    /** The value that draws the icon of the item in the client, 0 if it has no network id */
+    private function iconOf(Player $player, Item $item) : int{
+        $ids = $player->getNetworkSession()->getTypeConverter()->getItemTranslator()->toNetworkIdQuiet($item);
+        return $ids === null ? 0 : $ids[0] * 65536 + $ids[1];
+    }
+
+    /** Removes the panel from the screen of the player */
+    private function hidePanel(Player $player) : void{
+        if($this->panelStates->remove($player) !== null){
+            $player->removeTitles();
+        }
     }
 
     /**
@@ -116,7 +248,7 @@ final class IdViewer extends PluginBase implements Listener{
      */
     public function onPlayerInteract(PlayerInteractEvent $event) : void{
         $player = $event->getPlayer();
-        if(!$this->isViewer($player)){
+        if($this->panel || !$this->isViewer($player)){
             return;
         }
 
@@ -138,7 +270,7 @@ final class IdViewer extends PluginBase implements Listener{
      */
     public function onPlayerItemHeld(PlayerItemHeldEvent $event) : void{
         $player = $event->getPlayer();
-        if(!$this->isViewer($player)){
+        if($this->panel || !$this->isViewer($player)){
             return;
         }
 
@@ -281,6 +413,7 @@ final class IdViewer extends PluginBase implements Listener{
         $this->viewers->remove(self::keyOf($player->getXuid(), $player->getName()));
         $this->saveViewers();
         $this->lastInteractions->remove($player);
+        $this->hidePanel($player);
     }
 
     /**
