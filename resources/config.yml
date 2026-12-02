@@ -1,0 +1,5 @@
+# How the ids are shown [panel|popup]
+#   panel: a panel at the top of the screen (icon, name and ids of the block you look at and of the held item),
+#          drawn by the bundled resource pack, which is sent to every player and required
+#   popup: a popup text (the old way), shown when you tap a block or change the held item
+display: panel

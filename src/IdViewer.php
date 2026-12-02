@@ -54,11 +54,13 @@ use pocketmine\event\player\PlayerItemHeldEvent;
 use pocketmine\item\Item;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
+use pocketmine\utils\Config;
 use pocketmine\utils\SingletonTrait;
 use pocketmine\utils\TextFormat;
 use pocketmine\world\format\io\GlobalBlockStateHandlers;
 use pocketmine\world\format\io\GlobalItemDataHandlers;
 
+use function count;
 use function is_bool;
 use function is_dir;
 use function mkdir;
@@ -84,11 +86,20 @@ final class IdViewer extends PluginBase implements Listener{
      */
     private PlayerMap $lastInteractions;
 
+    /** File that saves who uses the viewer, in the data folder */
+    private const string VIEWERS_FILE = "viewers.yml";
+
+    /** The players that use the viewer, by {@see self::keyOf()} */
+    private Config $viewers;
+
     protected function onLoad() : void{
         self::$instance = $this;
     }
 
     protected function onEnable() : void{
+        $this->saveDefaultConfig();
+        $this->viewers = new Config($this->getDataFolder() . self::VIEWERS_FILE, Config::YAML);
+        $this->migrateViewers();
         $this->lastInteractions = new PlayerMap($this);
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
         $this->registerCommand();
@@ -235,17 +246,39 @@ final class IdViewer extends PluginBase implements Listener{
         }
     }
 
+    /**
+     * Until 2.1.0 the viewers were saved in config.yml, one `<key>: true` line for each. Moves them to viewers.yml
+     * and restores config.yml to the default one, which has the options.
+     */
+    private function migrateViewers() : void{
+        $config = $this->getConfig();
+        $legacy = [];
+        foreach($config->getAll() as $key => $value){
+            if($key !== "display" && $value === true){
+                $legacy[(string) $key] = true;
+            }
+        }
+        if(count($legacy) === 0){
+            return;
+        }
+
+        $this->viewers->setAll($this->viewers->getAll() + $legacy);
+        $this->saveViewers();
+        $this->saveResource("config.yml", true);
+        $this->reloadConfig();
+    }
+
     public function isViewer(Player $player) : bool{
-        return (bool) $this->getConfig()->get(self::keyOf($player->getXuid(), $player->getName()), false);
+        return (bool) $this->viewers->get(self::keyOf($player->getXuid(), $player->getName()), false);
     }
 
     public function addViewer(Player $player) : void{
-        $this->getConfig()->set(self::keyOf($player->getXuid(), $player->getName()), true);
+        $this->viewers->set(self::keyOf($player->getXuid(), $player->getName()), true);
         $this->saveViewers();
     }
 
     public function removeViewer(Player $player) : void{
-        $this->getConfig()->remove(self::keyOf($player->getXuid(), $player->getName()));
+        $this->viewers->remove(self::keyOf($player->getXuid(), $player->getName()));
         $this->saveViewers();
         $this->lastInteractions->remove($player);
     }
@@ -263,6 +296,6 @@ final class IdViewer extends PluginBase implements Listener{
         if(!is_dir($dataFolder)){
             @mkdir($dataFolder, 0777, true);
         }
-        $this->getConfig()->save();
+        $this->viewers->save();
     }
 }
