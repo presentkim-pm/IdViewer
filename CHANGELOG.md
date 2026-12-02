@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.2.0 (2026-12-02)
+
+### ✨ Features
+- The ids are shown in a panel at the top of the screen instead of a popup: the icon, name and string id of the block
+  you look at (and the id of its item), and of the item in your hand. It is sent only when what you look at changes.
+  The panel is drawn by a resource pack bundled in the plugin (sent to every player and required), from a title that
+  starts with `PKIDVIEW:` and a subtitle that carries the icons.
+- `display` option in the new `config.yml`: `panel` (default) or `popup`. The popup of 2.1.0 is also used when the
+  resource pack cannot be registered.
+- `/feedbacksound [on|off|volume <0~1>]` lets each player turn the feedback sounds off or change their volume.
+- The syntax error message of libcommand 3.2 is translated (English and Korean).
+
+### 🔄 Changes
+- Requires [presentkim/libcommand](https://github.com/presentkim-pm/libcommand) `^3.2`,
+  [presentkim/play-sound-utils](https://github.com/presentkim-pm/play-sound-utils) `^4.2` and
+  [presentkim/resourcepack-register](https://github.com/presentkim-pm/resourcepack-register) `^2.2`.
+- The players that use the viewer are saved in `viewers.yml`. The ones saved in `config.yml` by earlier versions are
+  moved there when the plugin starts.
+
 ## 2.1.0 (2026-12-01)
 
 ### ✨ Features
