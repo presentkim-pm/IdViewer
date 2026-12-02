@@ -41,6 +41,7 @@ use kim\present\lib\command\overload\Overload;
 use kim\present\lib\command\parameter\defaults\EnumParameter;
 use kim\present\lib\command\translator\ClosureMessageTranslator;
 use kim\present\libmultilingual\traits\MultilingualPluginTrait;
+use kim\present\utils\playsound\FeedbackPreferences;
 use kim\present\utils\playsound\FeedbackSounds;
 use kim\present\utils\session\PlayerMap;
 use pocketmine\block\Block;
@@ -91,6 +92,7 @@ final class IdViewer extends PluginBase implements Listener{
         $this->lastInteractions = new PlayerMap($this);
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
         $this->registerCommand();
+        FeedbackPreferences::registerCommand($this);
     }
 
     protected function onDisable() : void{
