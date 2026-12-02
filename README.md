@@ -26,9 +26,18 @@
 ### Overview
 
 - **What it does**
-  - After enabling it with `/idv` (or `/idv on`), tapping a block shows a popup with the block's name, its string id with block
-    states and the string id of its item. Holding an item shows its name and string id.
-  - Example: `Oak Log / minecraft:oak_log[pillar_axis=y] / asItem(minecraft:oak_log[pillar_axis=y])`
+  - After enabling it with `/idv` (or `/idv on`), a panel at the top of the screen shows the icon, name and string id
+    (with block states) of the block you look at and its item (`asItem`), and below it the icon, name and string id of
+    the item in your hand. It changes as you look around or change the held item.
+  - Example: `Oak Log` / `minecraft:oak_log[pillar_axis=y]` / `asItem(minecraft:oak_log[pillar_axis=y])`
+- **How the panel is drawn**
+  - The plugin bundles a resource pack, sends it to every player and makes the server require it. The server sends
+    the texts as a title and a subtitle that start with `PKIDVIEW:` and only when they change, and the pack draws them
+    as the panel and hides the title. The icon is drawn from the network item id in the subtitle.
+  - A title is one channel that the whole screen shares: another plugin that sends titles replaces the panel until the
+    next change.
+  - With `display: popup` in `config.yml` (or if the pack cannot be registered) no pack is sent, and the old popup is used:
+    tap a block, or change the held item, to see it.
 - **Why it exists**
   - PocketMine-MP 5 has no numeric ids, so the useful thing to know about a block or item is the identifier you pass
     to `/give`, `StringToItemParser` or the block state serializer.
@@ -44,7 +53,17 @@
 | `/idv copy`        | Send the string id of the held item and of the block you are looking at to the chat as plain text you can copy | `idv.cmd.copy` (default: op) |
 
 The command is autocompleted in the Bedrock client. Toggling shows the new state on the action bar and plays a click
-sound to you.
+sound to you. `/feedbacksound [on|off|volume <0~1>]` is the command of [play-sound-utils](https://github.com/presentkim-pm/play-sound-utils) that each player uses to turn the feedback sounds off or change their volume.
+
+### Configuration
+
+`config.yml` has one option.
+
+| Key       | Default | Description |
+|-----------|---------|-------------|
+| `display` | `panel` | `panel` draws the panel with the bundled resource pack (it is required for players), `popup` shows the text as a popup and sends no pack |
+
+Who uses the viewer is saved in `viewers.yml`; the viewers that 2.1.0 saved in `config.yml` are moved there.
 
 ### Languages
 
