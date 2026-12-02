@@ -1,0 +1,43 @@
+{
+  "hud_title_text": {
+    "modifications": [
+      {
+        "array_name": "bindings",
+        "operation": "insert_back",
+        "value": [
+          {
+            "binding_type": "global",
+            "binding_name": "#hud_title_text_string"
+          },
+          {
+            "binding_type": "view",
+            "source_property_name": "(not (('%.9s' * #hud_title_text_string) = 'PKIDVIEW:'))",
+            "target_property_name": "#visible"
+          }
+        ]
+      }
+    ]
+  },
+  "root_panel": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": [
+          {
+            "pkidview_factory": {
+              "type": "panel",
+              "size": [ "100%", "100%" ],
+              "factory": {
+                "name": "hud_title_text_factory",
+                "control_ids": {
+                  "hud_title_text": "hud_title_text@pkidview.panel"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

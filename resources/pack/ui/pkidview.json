@@ -1,0 +1,100 @@
+{
+  "namespace": "pkidview",
+
+  "panel": {
+    "type": "panel",
+    "size": [ "100%c + 12px", "100%c + 8px" ],
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "offset": [ 0, 24 ],
+    "layer": 10,
+    "ignored": "(not ('%.9s' * $title_text = 'PKIDVIEW:'))",
+    "controls": [
+      {
+        "background": {
+          "type": "image",
+          "texture": "textures/ui/Black",
+          "alpha": 0.7,
+          "size": [ "100%", "100%" ]
+        }
+      },
+      {
+        "row": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [ "100%c", "100%c" ],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "controls": [
+            {
+              "icons": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [ "100%c", "100%c" ],
+                "controls": [
+                  { "slot0@pkidview.slot": { "$index": 0 } },
+                  {
+                    "slot1@pkidview.slot": {
+                      "$index": 1,
+                      "ignored": "(not ('%.10s' * $title_text = 'PKIDVIEW:b'))"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "lines": {
+                "type": "label",
+                "text": "#lines",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_type": "global",
+                    "binding_name": "#hud_title_text_string",
+                    "binding_name_override": "#pkidview_raw"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#pkidview_raw - ('%.10s' * #pkidview_raw))",
+                    "target_property_name": "#lines"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+
+  "slot": {
+    "type": "panel",
+    "size": [ 24, 30 ],
+    "$index|default": 0,
+    "$aux|default": "0",
+    "variables": [
+      {
+        "requires": "($index = 0)",
+        "$aux": "((((('%.11s' * ($subtitle_text - ('%.1s' * $subtitle_text))) - 'xxxxxxxx') - 'xxxx') - 'xx') - 'x')"
+      },
+      {
+        "requires": "($index = 1)",
+        "$aux": "((((('%.11s' * ($subtitle_text - ('%.12s' * $subtitle_text))) - 'xxxxxxxx') - 'xxxx') - 'xx') - 'x')"
+      }
+    ],
+    "controls": [
+      {
+        "icon": {
+          "type": "custom",
+          "renderer": "inventory_item_renderer",
+          "size": [ 16, 16 ],
+          "anchor_from": "left_middle",
+          "anchor_to": "left_middle",
+          "property_bag": {
+            "#item_id_aux": "$aux"
+          }
+        }
+      }
+    ]
+  }
+}

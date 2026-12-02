@@ -1,0 +1,18 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "IdViewer UI",
+    "description": "Panel of the IdViewer plugin (JSON UI)",
+    "uuid": "cf61341a-7464-4273-bf35-136045590287",
+    "version": [ 2, 1, 0 ],
+    "min_engine_version": [ 1, 21, 0 ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "description": "IdViewer UI",
+      "uuid": "16098451-6d13-4de4-801b-0dc2762e9d98",
+      "version": [ 2, 1, 0 ]
+    }
+  ]
+}
